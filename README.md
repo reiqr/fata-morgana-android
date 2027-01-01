@@ -4,6 +4,8 @@
 
 **The House in Fata Morgana** · 非官方简体中文移植工程
 
+**交给 Agent 制作**　把 [AGENTS.md](AGENTS.md)（[纯文本](https://raw.githubusercontent.com/reiqr/fata-morgana-android/main/AGENTS.md)）发给能在你电脑上运行 PowerShell 的 Agent，告诉它想要哪些作品。只做外传时可以说“请按任务书识别 Steam 版 FD，只制作并校验 FD 的 APK，先不要装到手机。”
+
 用 Windows 上已有的游戏文件，制作一份可离线游玩的 Android 安装包。可以只装本篇、只装《纯真的安魂曲》（FD），也可以把本篇、FD 和五个番外放进同一个 APK。手机端内置引擎和所选资源，各作品分别保存进度、已读记录与设置。
 
 [快速开始](#快速开始) · [作品与资源](#作品与资源) · [安装与游玩](#安装与游玩) · [常见问题](#常见问题) · [命令行](#命令行) · [验证范围](#验证范围)
