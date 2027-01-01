@@ -9,6 +9,8 @@ import android.view.*;
 import android.widget.*;
 import android.util.TypedValue;
 import java.io.*;
+import java.util.Arrays;
+import java.util.List;
 
 public final class CollectionActivity extends Activity {
     private static final int GOLD=0xffd0ac75, IVORY=0xfff2e7d6;
@@ -77,11 +79,25 @@ public final class CollectionActivity extends Activity {
         final String[] ord={"I","II","III","IV","V"};
         int progress,selected;
         float u,x,w,top;
-        final int[] pos={56,149,309,374,439,504,569};
+        final int[] pos=new int[Library.ID.length];
+        final boolean[] present=new boolean[Library.ID.length];
+        final int primary,extras;
         Shelf(){
             super(CollectionActivity.this);
-            try(InputStream s=getAssets().open("cover.jpg")){cover=BitmapFactory.decodeStream(s);}
+            List<String> assets;
+            try(InputStream s=getAssets().open("cover.jpg")){
+                cover=BitmapFactory.decodeStream(s);
+                assets=Arrays.asList(getAssets().list(""));
+            }
             catch(IOException e){throw new IllegalStateException(e);}
+            int major=0,minor=0;
+            for(int i=0;i<present.length;i++){
+                present[i]=assets.contains(Library.ID[i]+".lst");
+                if(!present[i])continue;
+                if(i<2)pos[i]=56+93*major++;
+                else pos[i]=123+93*major+65*minor++;
+            }
+            primary=major;extras=minor;
             setWillNotDraw(false);
             setBackgroundColor(0xff0f0c12);
             for(int i=0;i<=7;i++){
@@ -90,6 +106,8 @@ public final class CollectionActivity extends Activity {
                     @Override protected void drawableStateChanged(){super.drawableStateChanged();Shelf.this.invalidate();}
                 };
                 v.setContentDescription(i==7?"游玩说明":Library.NAME[i]);
+                // Keep original IDs for save directories and the last-played marker.
+                if(i<7&&!present[i])v.setVisibility(GONE);
                 v.setFocusable(true);
                 v.setOnClickListener(view->{if(item==7)showInfo();else select(item);});
                 addView(v);
@@ -99,7 +117,9 @@ public final class CollectionActivity extends Activity {
             int cw=MeasureSpec.getSize(width),ch=MeasureSpec.getSize(height);
             setMeasuredDimension(cw,ch);
             u=Math.min(ch/720f,cw/1080f);
-            w=Math.min(440*u,cw*.305f);x=cw-w-Math.min(cw*.045f,68*u);top=(ch-700*u)/2;
+            int block=93*primary+(extras>0?67+65*extras:0);
+            w=Math.min(440*u,cw*.305f);x=cw-w-Math.min(cw*.045f,68*u);
+            top=(ch-(122+block)*u)/2;
             for(int i=0;i<8;i++)getChildAt(i).measure(MeasureSpec.makeMeasureSpec((int)(i==7?165*u:w),MeasureSpec.EXACTLY),
                MeasureSpec.makeMeasureSpec((int)((i==7?62:i<2?92:65)*u),MeasureSpec.EXACTLY));
         }
@@ -133,10 +153,12 @@ public final class CollectionActivity extends Activity {
             c.drawRect(0,0,width,height,p);
             p.setShader(new RadialGradient(x+w*.65f,height*.18f,w*1.17f,0x66803d42,0x0010070f,Shader.TileMode.CLAMP));
             c.drawRect(0,0,width,height,p);p.setShader(null);
-            line(c,x,x+w,top+50*u,0xb9cca271);
-            line(c,x,x+w,top+245*u,0xb9cca271);
+            float divider=top+(59+93*primary)*u;
+            if(primary>0)line(c,x,x+w,top+50*u,0xb9cca271);
+            line(c,x,x+w,divider,0xb9cca271);
             int last=getPreferences(0).getInt("last",-1);
             for(int i=0;i<7;i++){
+                if(!present[i])continue;
                 View v=getChildAt(i);float cy=(v.getTop()+v.getBottom())/2f;
                 if(v.isPressed()||v.isFocused()||preparing&&i==selected){
                     p.setColor(0x40cd9d80);c.drawRect(x,v.getTop(),x+w,v.getBottom(),p);
@@ -144,7 +166,7 @@ public final class CollectionActivity extends Activity {
                 if(i<2){
                     label(c,i==0?"本篇":"纯真的安魂曲",x+16*u,cy-13*u,32,IVORY,Paint.Align.LEFT,.075f);
                     label(c,sub[i],x+17*u,cy+21*u,Math.min(13,w/u/24),GOLD,Paint.Align.LEFT,.09f);
-                    if(i==0)line(c,x+14*u,x+w-14*u,cy+46*u,0x488d735c);
+                    if(i==0&&primary==2)line(c,x+14*u,x+w-14*u,cy+46*u,0x488d735c);
                     if(i==1)label(c,"FD",x+w-18*u,cy-12*u,17,GOLD,Paint.Align.RIGHT,.07f);
                 }else{
                     label(c,ord[i-2],x+29*u,cy,19,GOLD,Paint.Align.CENTER,.04f);
@@ -153,10 +175,13 @@ public final class CollectionActivity extends Activity {
                 }
                 if(last==i)diamond(c,x-11*u,cy,4*u,GOLD);
             }
-            label(c,"番  外",x+w/2,top+281*u,19,GOLD,Paint.Align.CENTER,.15f);
-            line(c,x+12*u,x+w/2-55*u,top+281*u,0x7ba88563);
-            line(c,x+w/2+55*u,x+w-12*u,top+281*u,0x7ba88563);
-            diamond(c,x+w/2-55*u,top+281*u,2.7f*u,GOLD);diamond(c,x+w/2+55*u,top+281*u,2.7f*u,GOLD);
+            if(extras>0){
+                float y=divider+36*u;
+                label(c,"番  外",x+w/2,y,19,GOLD,Paint.Align.CENTER,.15f);
+                line(c,x+12*u,x+w/2-55*u,y,0x7ba88563);
+                line(c,x+w/2+55*u,x+w-12*u,y,0x7ba88563);
+                diamond(c,x+w/2-55*u,y,2.7f*u,GOLD);diamond(c,x+w/2+55*u,y,2.7f*u,GOLD);
+            }
             if(preparing){
                 label(c,"正在准备  ·  "+Library.NAME[selected]+"   "+progress+"%",48*u,height-75*u,22,IVORY,Paint.Align.LEFT,.04f);
                 line(c,49*u,409*u,height-46*u,0x66634f42);

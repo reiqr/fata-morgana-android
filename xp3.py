@@ -10,6 +10,8 @@ def chunks(data):
     while pos < len(data):
         tag, size = unpack_from('<4sQ',data,pos)
         pos += 12
+        if size > len(data)-pos:
+            raise ValueError("XP3 索引不完整")
         yield tag, data[pos:pos+size]
         pos += size
 
@@ -18,14 +20,23 @@ class Archive:
         self.path = path
         self.index = {}
         with path.open('rb') as fp:
-            assert fp.read(11) == bytes.fromhex('5850330d0a200a1a8b6701')
+            if fp.read(11) != bytes.fromhex('5850330d0a200a1a8b6701'):
+                raise ValueError(f"{path.name} 不是标准 XP3 文件")
+            offsets = set()
             while True:
-                fp.seek(int.from_bytes(fp.read(8),'little'))
+                offset, = unpack_from('<Q',fp.read(8))
+                if offset in offsets:
+                    raise ValueError("XP3 索引循环")
+                offsets.add(offset)
+                fp.seek(offset)
                 flags, size = unpack_from('<BQ',fp.read(9))
+                if size > path.stat().st_size - fp.tell():
+                    raise ValueError("XP3 索引越界")
                 if flags & 1:
-                    length = int.from_bytes(fp.read(8),'little')
+                    length, = unpack_from('<Q',fp.read(8))
                     index = zlib.decompress(fp.read(size))
-                    assert len(index) == length
+                    if len(index) != length:
+                        raise ValueError("XP3 索引长度异常")
                 else:
                     index = fp.read(size)
                 for tag,data in chunks(index):
@@ -44,7 +55,8 @@ class Archive:
                 fp.seek(offset)
                 block = fp.read(packed)
                 if flags & 1: block = zlib.decompress(block)
-                assert len(block) == size
+                if len(block) != size:
+                    raise ValueError(f"XP3 资源不完整 {name}")
                 parts.append(block)
         return b''.join(parts)
     def text(self, name):
