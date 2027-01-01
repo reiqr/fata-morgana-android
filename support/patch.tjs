@@ -1,0 +1,3 @@
+// Standalone Android session. Chinese resources are supplied by the local installation.
+global.Steam = void;
+System.setArgument("-language", "zh");

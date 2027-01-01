@@ -1,0 +1,4 @@
+// A Windows child window cannot own the Android surface. Use the native dialog callback.
+function askYesNo(message, caption = "确认") {
+    return System.inform(message, caption, ["确定", "取消"]) == 0;
+}

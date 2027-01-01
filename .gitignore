@@ -1,0 +1,17 @@
+out/
+signing/
+test-env/
+upstream/
+krkr2-fata/
+__pycache__/
+
+# Local packages, game data, saves and signing material
+*.apk
+*.aab
+*.xp3
+*.ksd
+*.p12
+*.jks
+*.keystore
+pass.local
+local.properties

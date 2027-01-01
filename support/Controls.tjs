@@ -1,0 +1,60 @@
+// Connect the Android controls to KAG's own menu handlers.
+// A page name is presentation only. Never change the storage or target label.
+class AnthologyControls {
+    var w, keyDown, onLabel, volume, originalSkip;
+    var fast = false;
+    function AnthologyControls(win) {
+        w = win;
+        volume = System.getArgument("-anthology");
+        keyDown = w.onKeyDown;
+        onLabel = w.onConductorLabel;
+        originalSkip = w.skipKeyPressing;
+        w.skipKeyPressing = this.skipping;
+        w.onKeyDown = this.androidKey;
+        w.onConductorLabel = this.label;
+    }
+    function label(name, page) {
+        if (page == "タイトル") {
+            if (volume == "main") page = "序章";
+            if (volume == "ninki2") page = "人气投票 Ⅱ";
+        }
+        if (page == "人気投票ミニゲーム") page = "人气投票 Ⅰ";
+        if (page == "おやばけ") page = volume == "oyabake1" ? "Oyabake Ⅰ" : "Oyabake Ⅱ";
+        if (page == "2015 April fool") page = "胡萝卜蛋糕";
+        if (page == "やがて死に至る毒") page = "致命之毒";
+        if (page == "底なしの迷宮") page = "无底迷宫";
+        if (page == "終わりなき暗闇") page = "无尽黑暗";
+        return onLabel(name,page);
+    }
+    function skipping() { return fast || originalSkip(); }
+    function androidKey(key,shift) {
+        if (key < 117 || key > 121) return keyDown(key,shift);
+        if (key == 121) {
+            if (fast && w.skipMode == 4) w.cancelSkip();
+            fast = false;
+            return;
+        }
+        if (w.usingExtraConductor || w.historyLayer.visible || w.messageLayerHiding) {
+            System.inform("请先关闭当前菜单或恢复对话框。","操作提示");
+            return;
+        }
+        if (w.conductor.curStorage == "title.ks" || w.conductor.curStorage == "first.ks") {
+            System.inform("请在标题画面点选游戏内的读档或设置。进入正文后可使用侧栏。","操作提示");
+            return;
+        }
+        if (!w.inStable || (!w.clickWaiting && !w.inSleep) || w.skipMode || w.autoMode ||
+            (key == 117 && (!w.clickWaiting || !w.canStore())) ||
+            (key == 118 && !w.canRestore())) {
+            System.inform("请在剧情文字显示完毕、等待点击时使用。","操作提示");
+            return;
+        }
+        if (key == 117) w.callExtraConductor("qmenu.ks","*save");
+        if (key == 118) w.callExtraConductor("qmenu.ks","*load");
+        if (key == 119) w.callExtraConductor("qmenu.ks","*config");
+        if (key == 120 && w.clickWaiting) {
+            fast = true;
+            w.skipToStop2();
+        }
+    }
+}
+global.anthologyControls = new AnthologyControls(global.kag);
